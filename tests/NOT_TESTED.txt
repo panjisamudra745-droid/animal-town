@@ -1,0 +1,5 @@
+Chromium Playwright browser UI test may be unavailable if the runtime/browser is not installed.
+Physical Android device performance and touch-control testing not performed in this environment.
+Public internet WSS deployment and cross-network multiplayer testing not performed.
+Sustained 50-player movement/chat/load test not performed; 50 is only the server admission cap.
+Production authentication, cloud save, authoritative inventory/economy/home persistence, moderation/report workflow, and operational monitoring are not implemented.

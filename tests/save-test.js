@@ -1,0 +1,13 @@
+const m=new Map();globalThis.localStorage={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};
+const S=await import('../src/systems/save.js');let f=0;const ok=(c,n)=>{console.log((c?'PASS: ':'FAIL: ')+n);if(!c)f++};
+m.set('animal-town-save-v1',JSON.stringify({player:{name:'Lama',species:'cat'},inventory:[],coins:77}));
+ok(S.load()?.coins===77&&S.listSlots().length===1,'migrasi save v1 -> v2');ok(m.has('animal-town-save-v1'),'save lama tidak dihapus');
+S.save({player:{name:'Lama',species:'cat'},inventory:[],coins:90});ok(S.load().coins===90,'save/load slot aktif');
+ok(S.createSlot({name:'Dua',species:'fox'}).ok&&S.listSlots().length===2,'buat karakter baru');
+ok(!S.createSlot({name:'',species:'fox'}).ok,'validasi nama kosong');
+for(let i=0;i<3;i++)S.createSlot({name:'C'+i,species:'dog'});ok(!S.createSlot({name:'X',species:'dog'}).ok,'batas slot 5');
+const first=S.listSlots()[0].id;ok(S.setActive(first)&&S.load().player.name==='Lama','ganti karakter aktif');
+ok(S.deleteSlot(S.listSlots()[1].id).ok&&S.listSlots().length===4,'hapus karakter');
+S.save({player:{name:'Lama',species:'cat'},inventory:[],coins:95});m.set('animal-town-registry-v2','{rusak');
+ok(S.load()?.player.name==='Lama','recovery dari backup saat save rusak');ok([...m.keys()].some(k=>k.startsWith('animal-town-corrupt-')),'data rusak diarsipkan, bukan dihapus');
+process.exit(f?1:0);

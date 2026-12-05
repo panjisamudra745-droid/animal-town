@@ -1,0 +1,8 @@
+{
+  "name": "animal-town-server",
+  "version": "1.4.0",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js"
+  }
+}

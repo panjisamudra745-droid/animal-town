@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {ACHIEVEMENTS,achievementStatus,claimAchievement} from '../src/systems/achievements.js';
+const game={level:1,zoneProgress:{visited:['animal_town'],harvest:0,fish:0,talked:[],giftCount:0,unlocks:['animal_town','green_meadow','whispering_forest','riverside'],secretsFound:[],sideClaimed:[]},achievementClaims:[]};
+assert.equal(ACHIEVEMENTS.length,16);
+assert.equal(achievementStatus(game)[0].complete,false);
+assert.equal(claimAchievement(game,'first_steps').ok,false);
+game.zoneProgress.visited.push('green_meadow');
+assert.equal(claimAchievement(game,'first_steps').ok,true);
+assert.equal(game.achievementClaims.includes('first_steps'),true);
+assert.equal(claimAchievement(game,'first_steps').ok,false);
+assert.equal(achievementStatus(game)[0].claimed,true);
+game.level=10;
+assert.equal(achievementStatus(game).find(x=>x.id==='level_ten').complete,true);
+console.log('PASS: 16 achievements, progress, claim, duplicate-claim protection, level milestones');

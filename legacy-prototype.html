@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ANIMAL TOWN — Audited Prototype 0.2</title>
+<style>
+:root{--ink:#26352b;--cream:#fff8e8;--green:#477b52;--dark:#254333;--gold:#f0c96b}
+*{box-sizing:border-box}body{margin:0;background:#18271f;color:var(--ink);font-family:system-ui,Arial,sans-serif;overflow:hidden}
+#game{display:block;width:100vw;height:100vh;image-rendering:pixelated;touch-action:none}
+.panel{position:fixed;background:rgba(255,248,232,.96);border:3px solid #405b43;border-radius:12px;box-shadow:0 4px 0 #253d2d;padding:9px}
+#brand{top:10px;left:10px;font-weight:900;letter-spacing:1px;color:#254333;font-size:16px}
+#stats{top:48px;left:10px;font-size:12px;line-height:1.6}
+#help{top:10px;right:10px;max-width:245px;font-size:12px}
+#actions{bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(96vw,650px)}
+button{border:2px solid #3d6144;background:#f2d98d;color:#26352b;border-radius:9px;padding:9px 12px;font-weight:800;font-size:12px;box-shadow:0 3px 0 #3d6144}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #3d6144}
+#message{bottom:86px;left:50%;transform:translateX(-50%);font-size:13px;max-width:90vw;text-align:center;display:none}
+#inventory{right:10px;bottom:100px;font-size:12px;min-width:145px}
+#touch{position:fixed;left:14px;bottom:105px;width:116px;height:116px;border-radius:50%;background:#ffffff45;border:3px solid #fff9;display:none;touch-action:none}
+#stick{position:absolute;width:42px;height:42px;border-radius:50%;background:#fff9;left:34px;top:34px}
+#modal{position:fixed;inset:0;background:#14231dcc;display:flex;align-items:center;justify-content:center;padding:18px}
+#modalbox{width:min(440px,96vw);background:var(--cream);border:4px solid #456449;border-radius:18px;padding:20px;text-align:center;box-shadow:0 8px 0 #172b20}
+#modal h1{margin:0;color:#315d3c;font-size:30px}#modal p{font-size:14px;line-height:1.5}
+select,input{padding:9px;border:2px solid #759075;border-radius:8px;background:white;font:inherit}
+#modal button{font-size:14px;padding:11px 20px}
+@media(max-width:700px){#help{max-width:155px;font-size:10px}#stats{font-size:11px}#touch{display:block}#actions{bottom:8px}#actions button{padding:8px 9px}#inventory{bottom:95px;right:8px;min-width:125px;font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="brand" class="panel">🐾 ANIMAL TOWN <small style="font-size:9px"> AUDITED PROTOTYPE 0.2</small></div>
+<div id="stats" class="panel">🌤️ Hari 1 · Pagi<br>📍 Meadow Village<br>🪙 100 koin</div>
+<div id="help" class="panel">Gerak: WASD / tombol arah<br>Interaksi: E · Tanam di petak cokelat<br>Mobile: gunakan joystick kiri</div>
+<div id="inventory" class="panel">🎒 TAS<br>🌱 Benih: <b id="seeds">8</b><br>🥕 Wortel: <b id="carrots">0</b><br>🪙 Koin: <b id="coins">100</b></div>
+<div id="message" class="panel"></div>
+<div id="touch"><div id="stick"></div></div>
+<div id="actions" class="panel">
+<button onclick="interact()">INTERAKSI [E]</button><button onclick="plant()">🌱 TANAM</button><button onclick="harvest()">🧺 PANEN</button><button onclick="sayHi()">👋 SAPA</button><button onclick="saveGame()">💾 SIMPAN</button>
+</div>
+<div id="modal"><div id="modalbox">
+<h1>🐾 ANIMAL TOWN</h1><p><b>Dunia kecil, cerita tanpa batas.</b><br>Prototype playable — jelajahi desa, temui hewan, dan mulai kebunmu.</p>
+<p>Nama karakter<br><input id="playername" maxlength="14" value="Panji" aria-label="Nama karakter"></p>
+<p>Jenis hewan<br><select id="species"><option>🐱 Kucing</option><option>🐶 Anjing</option><option>🐷 Babi</option><option>🐰 Kelinci</option><option>🦊 Rubah</option><option>🐻 Beruang</option><option>🐼 Panda</option><option>🐸 Katak</option></select></p>
+<button onclick="startGame()">MASUK KE DUNIA</button>
+</div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const TILE=32, world={w:100*TILE,h:75*TILE};
+let player={x:world.w/2,y:world.h/2,speed:2.4,name:'Panji',species:'🐱',dir:0};
+let camera={x:0,y:0},keys={},started=false,day=1,coins=100,seeds=8,carrots=0;
+let plots=[],animals=[],trees=[],rocks=[],flowers=[];
+const rand=(a,b)=>Math.random()*(b-a)+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function buildWorld(){
+ // predefined farm plots near village
+ for(let y=0;y<3;y++)for(let x=0;x<4;x++)plots.push({x:world.w/2-220+x*42,y:world.h/2+150+y*42,state:0,grow:0});
+ for(let i=0;i<240;i++){let x=rand(35,world.w-35),y=rand(35,world.h-35);if(Math.hypot(x-world.w/2,y-world.h/2)<260)continue;trees.push({x,y,kind:Math.random()<.5?0:1})}
+ for(let i=0;i<85;i++)rocks.push({x:rand(20,world.w-20),y:rand(20,world.h-20)});
+ for(let i=0;i<160;i++)flowers.push({x:rand(0,world.w),y:rand(0,world.h),c:['#f3d46c','#f49ab1','#fff0c2'][i%3]});
+ const types=['🐶','🐷','🐰','🦊','🐻','🐱','🐸','🐼','🐮','🐑'];
+ for(let i=0;i<35;i++)animals.push({x:rand(100,world.w-100),y:rand(100,world.h-100),emoji:types[i%types.length],name:['Momo','Bubu','Coco','Mimi','Toto','Lulu'][i%6],vx:0,vy:0,t:rand(0,100),color:i%2});
+}
+buildWorld();
+function worldToScreen(x,y){return{x:x-camera.x,y:y-camera.y}}
+function drawTile(x,y,color){ctx.fillStyle=color;ctx.fillRect(x,y,TILE,TILE)}
+function drawWorld(){
+ ctx.fillStyle='#8fc77a';ctx.fillRect(0,0,W,H);
+ let sx=Math.floor(camera.x/TILE),sy=Math.floor(camera.y/TILE);
+ for(let y=sy;y<sy+Math.ceil(H/TILE)+2;y++)for(let x=sx;x<sx+Math.ceil(W/TILE)+2;x++){
+  let px=x*TILE-camera.x,py=y*TILE-camera.y;
+  let n=(x*17+y*31)%7;ctx.fillStyle=n===0?'#8bc174':n===1?'#91c77b':'#95ca7f';ctx.fillRect(px,py,TILE,TILE);
+  if((x*7+y*13)%11===0){ctx.fillStyle='#78b66e';ctx.fillRect(px+7,py+8,3,3);ctx.fillRect(px+22,py+22,2,2)}
+ }
+ // river
+ ctx.fillStyle='#6dbbd0';ctx.beginPath();ctx.moveTo(0,world.h*.22-camera.y);ctx.bezierCurveTo(450-camera.x,world.h*.17-camera.y,650-camera.x,world.h*.32-camera.y,world.w*.53-camera.x,world.h*.26-camera.y);ctx.bezierCurveTo(1200-camera.x,world.h*.2-camera.y,world.w*.78-camera.x,world.h*.35-camera.y,world.w-camera.x,world.h*.29-camera.y);ctx.lineTo(world.w-camera.x,world.h*.36-camera.y);ctx.bezierCurveTo(world.w*.75-camera.x,world.h*.42-camera.y,world.w*.55-camera.x,world.h*.33-camera.y,world.w*.4-camera.x,world.h*.35-camera.y);ctx.bezierCurveTo(700-camera.x,world.h*.4-camera.y,400-camera.x,world.h*.25-camera.y,0,world.h*.31-camera.y);ctx.closePath();ctx.fill();
+ // village path
+ ctx.strokeStyle='#d8bd8b';ctx.lineWidth=55;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(world.w/2-500-camera.x,world.h/2-camera.y);ctx.lineTo(world.w/2+500-camera.x,world.h/2-camera.y);ctx.moveTo(world.w/2-camera.x,world.h/2-400-camera.y);ctx.lineTo(world.w/2-camera.x,world.h/2+500-camera.y);ctx.stroke();
+ // farm plots
+ for(const p of plots){let s=worldToScreen(p.x,p.y);ctx.fillStyle='#8b5938';ctx.fillRect(s.x-16,s.y-13,32,26);ctx.strokeStyle='#c58a54';ctx.strokeRect(s.x-16,s.y-13,32,26);if(p.state===1){ctx.fillStyle='#70a94c';ctx.fillRect(s.x-3,s.y-9,6,12)}if(p.state===2){ctx.font='21px serif';ctx.fillText('🥕',s.x-11,s.y+8)}}
+ // flowers
+ for(const f of flowers){let s=worldToScreen(f.x,f.y);if(s.x>-5&&s.x<W+5&&s.y>-5&&s.y<H+5){ctx.fillStyle=f.c;ctx.fillRect(s.x,s.y,4,4)}}
+ // trees
+ for(const t of trees){let s=worldToScreen(t.x,t.y);if(s.x<-50||s.x>W+50||s.y<-60||s.y>H+50)continue;ctx.fillStyle='#805438';ctx.fillRect(s.x-5,s.y-2,10,22);ctx.fillStyle=t.kind?'#367b48':'#438b4c';ctx.fillRect(s.x-19,s.y-25,38,30);ctx.fillStyle='#5da65d';ctx.fillRect(s.x-13,s.y-32,23,14);ctx.fillStyle='#2c6840';ctx.fillRect(s.x-16,s.y-2,32,5)}
+ for(const r of rocks){let s=worldToScreen(r.x,r.y);if(s.x>-10&&s.x<W+10&&s.y>-10&&s.y<H+10){ctx.fillStyle='#929b91';ctx.fillRect(s.x-6,s.y-5,13,10);ctx.fillStyle='#c4c9bd';ctx.fillRect(s.x-3,s.y-5,5,3)}}
+ // animals
+ for(const a of animals){let s=worldToScreen(a.x,a.y);if(s.x<-30||s.x>W+30||s.y<-30||s.y>H+30)continue;ctx.font='25px serif';ctx.textAlign='center';ctx.fillText(a.emoji,s.x,s.y);ctx.font='10px system-ui';ctx.fillStyle='#26352b';ctx.fillText(a.name,s.x,s.y-20)}
+ // player
+ let ps=worldToScreen(player.x,player.y);ctx.textAlign='center';ctx.font='29px serif';ctx.fillText(player.species,ps.x,ps.y+5);ctx.fillStyle='#253b2c';ctx.font='bold 11px system-ui';ctx.fillText(player.name,ps.x,ps.y-18);
+}
+function loop(){requestAnimationFrame(loop);if(started)update();drawWorld()}
+function blockedAt(x,y){
+ // Circular player-vs-obstacle collision; trees and rocks are solid.
+ for(const t of trees)if(Math.hypot(x-t.x,y-(t.y+4))<23)return true;
+ for(const r of rocks)if(Math.hypot(x-r.x,y-r.y)<17)return true;
+ return false;
+}
+function update(){
+ let dx=0,dy=0;if(keys.w||keys.ArrowUp)dy--;if(keys.s||keys.ArrowDown)dy++;if(keys.a||keys.ArrowLeft)dx--;if(keys.d||keys.ArrowRight)dx++;
+ if(dx&&dy){dx*=.70710678;dy*=.70710678}
+ const nx=clamp(player.x+dx*player.speed,20,world.w-20),ny=clamp(player.y+dy*player.speed,20,world.h-20);
+ // Resolve axes separately so the player can slide along obstacles.
+ if(!blockedAt(nx,player.y))player.x=nx;
+ if(!blockedAt(player.x,ny))player.y=ny;
+ for(const a of animals){a.t-=1;if(a.t<=0){a.vx=rand(-.55,.55);a.vy=rand(-.55,.55);a.t=rand(45,150)}a.x=clamp(a.x+a.vx,20,world.w-20);a.y=clamp(a.y+a.vy,20,world.h-20)}
+ camera.x=clamp(player.x-W/2,0,world.w-W);camera.y=clamp(player.y-H/2,0,world.h-H);
+}
+function nearest(list){let best=null,dist=Infinity;for(const o of list){let d=Math.hypot(o.x-player.x,o.y-player.y);if(d<dist){dist=d;best=o}}return dist<65?best:null}
+function notify(t){let m=document.getElementById('message');m.textContent=t;m.style.display='block';clearTimeout(notify.timer);notify.timer=setTimeout(()=>m.style.display='none',2300)}
+function interact(){let a=nearest(animals);if(a){notify(a.emoji+' '+a.name+': Hai, '+player.name+'! Senang bertemu denganmu.');return}let p=nearest(plots);if(p){notify(p.state===0?'Petak kosong. Tekan TANAM untuk menanam benih.':p.state===1?'Tanamanmu sedang tumbuh.':'Wortel siap dipanen!');return}notify('Kamu sedang menjelajahi Meadow Village.')}
+function plant(){let p=nearest(plots);if(!p){notify('Dekati petak kebun berwarna cokelat dulu.');return}if(p.state!==0){notify('Petak ini belum kosong.');return}if(seeds<=0){notify('Benih habis!');return}seeds--;p.state=1;p.grow=0;refresh();notify('Benih ditanam! Tanaman akan tumbuh seiring waktu.')}
+function harvest(){let p=nearest(plots);if(!p){notify('Dekati petak kebun dulu.');return}if(p.state!==2){notify('Wortel belum siap dipanen.');return}p.state=0;carrots++;refresh();notify('Berhasil panen 1 wortel!')}
+function sayHi(){let a=nearest(animals);if(a)notify('👋 Kamu melambaikan tangan kepada '+a.name+'.');else notify('👋 Kamu melambaikan tangan.')}
+function refresh(){document.getElementById('seeds').textContent=seeds;document.getElementById('carrots').textContent=carrots;document.getElementById('coins').textContent=coins}
+function saveGame(){
+ try{const data={version:2,player,seeds,carrots,coins,plots,day};localStorage.setItem('animalTownSave',JSON.stringify(data));notify('Progres tersimpan di perangkat ini.')}
+ catch(e){notify('Gagal menyimpan. Periksa ruang penyimpanan browser.')}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem('animalTownSave');if(!raw)return false;
+  const d=JSON.parse(raw);
+  const valid=d&&typeof d==='object'&&d.player&&typeof d.player==='object'&&
+   Number.isFinite(d.player.x)&&Number.isFinite(d.player.y)&&
+   Number.isFinite(d.seeds)&&d.seeds>=0&&Number.isFinite(d.carrots)&&d.carrots>=0&&
+   Number.isFinite(d.coins)&&d.coins>=0&&Array.isArray(d.plots)&&Number.isFinite(d.day)&&d.day>=1;
+  if(!valid)throw new Error('Invalid save schema');
+  Object.assign(player,d.player);
+  player.x=clamp(player.x,20,world.w-20);player.y=clamp(player.y,20,world.h-20);
+  seeds=Math.floor(d.seeds);carrots=Math.floor(d.carrots);coins=Math.floor(d.coins);
+  plots=d.plots.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&[0,1,2].includes(p.state)&&Number.isFinite(p.grow));
+  day=Math.floor(d.day);refresh();return true;
+ }catch(e){notify('Data save rusak/tidak cocok. Memulai progres baru.');return false}
+}
+function startGame(){player.name=document.getElementById('playername').value.trim()||'Pemain';player.species=document.getElementById('species').value.split(' ')[0];loadGame();document.getElementById('modal').style.display='none';started=true;notify('Selamat datang di Animal Town, '+player.name+'!')}
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if(k==='e'&&!e.repeat)interact();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+addEventListener('blur',()=>{keys={};resetStick()});
+const touch=document.getElementById('touch'),stick=document.getElementById('stick');let tid=null;
+touch.addEventListener('pointerdown',e=>{tid=e.pointerId;touch.setPointerCapture(tid);moveStick(e)});
+touch.addEventListener('pointermove',e=>{if(e.pointerId===tid)moveStick(e)});
+function moveStick(e){let r=touch.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),m=Math.min(35,len);if(len){dx=dx/len*m;dy=dy/len*m}stick.style.left=(34+dx)+'px';stick.style.top=(34+dy)+'px';keys.a=dx<-9;keys.d=dx>9;keys.w=dy<-9;keys.s=dy>9}
+function resetStick(){tid=null;keys.a=keys.d=keys.w=keys.s=false;stick.style.left='34px';stick.style.top='34px'}
+touch.addEventListener('pointerup',resetStick);touch.addEventListener('pointercancel',resetStick);touch.addEventListener('lostpointercapture',resetStick);
+let worldSeconds=0;
+setInterval(()=>{if(started){worldSeconds++;for(const p of plots)if(p.state===1){p.grow++;if(p.grow>=45)p.state=2}if(worldSeconds%60===0){day++;const st=document.getElementById('stats');if(st)st.innerHTML='☀️ Hari '+day+' · Pagi<br>📍 Meadow Village<br>🪙 '+coins+' koin';}}},1000);
+loop();
+</script>
+</body></html>
