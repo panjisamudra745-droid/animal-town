@@ -1,0 +1,22 @@
+{
+  "name": "animal-town",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ANIMAL_TOWN_ROOM",
+        "class_name": "AnimalTownRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "AnimalTownRoom"
+      ]
+    }
+  ]
+}
