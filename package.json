@@ -4,5 +4,8 @@
   "private": true,
   "scripts": {
     "start": "node server/server.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
   }
 }
