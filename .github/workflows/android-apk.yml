@@ -34,6 +34,9 @@ jobs:
           mkdir -p www
           cp index.html style.css www/
           cp -r src www/
+          echo "===== CEK FILE MAIN JS"
+          test -s www/src/main.js || { echo "ERROR: www/src/main.js tidak ditemukan"; exit 1; }
+          ls -lh www/src/main.js
 
       - name: Buat proyek Android
         run: npx cap add android
