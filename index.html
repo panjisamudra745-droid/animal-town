@@ -37,4 +37,11 @@ window.addEventListener('unhandledrejection', function(e) {
   },true);
 })();
 </script>
-<script type="module" src="src/main.js"></script></body></html>
+<script type="module">
+import('./src/main.js').catch(function(e) {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;z-index:999999;inset:10px;background:#250000;color:white;padding:16px;overflow:auto;white-space:pre-wrap;font-size:13px';
+  box.textContent = 'MAIN.JS GAGAL DIMUAT\\n' + (e.stack || e.message || String(e));
+  document.body.appendChild(box);
+});
+</script></body></html>
