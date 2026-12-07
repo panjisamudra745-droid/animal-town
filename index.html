@@ -8,4 +8,18 @@
 <nav class="toolbar"><button data-panel="character"><span>✧</span>KARAKTER</button><button data-panel="inventory"><span>▤</span>TAS</button><button data-panel="map"><span>⌖</span>MAP</button><button data-panel="farm"><span>♧</span>KEBUN</button><button data-panel="social"><span>♧</span>SOSIAL</button><button data-panel="npcs"><span>🐾</span>PENDUDUK</button><button data-panel="quests"><span>☆</span>MISI</button><button data-panel="achievements"><span>✦</span>PRESTASI</button><button data-panel="shop"><span>♧</span>TOKO</button><button data-panel="crafting"><span>⚒</span>CRAFT</button><button data-panel="home"><span>⌂</span>RUMAH</button><button data-panel="settings"><span>⚙</span>SETELAN</button></nav>
 <div id="modalRoot"></div>
 <div id="loginScreen" class="screen"><div class="login-card"><div class="logo-mark">✦</div><p class="eyebrow">WELCOME TO YOUR NEW HOME</p><h1>Animal Town</h1><p class="muted">Dunia kecil, cerita tanpa batas.</p><label>Nama petualang<input id="nameInput" maxlength="16" value="Panji"></label><label>Pilih spesies<select id="speciesInput"><option value="cat">Kucing</option><option value="dog">Anjing</option><option value="rabbit">Kelinci</option><option value="fox">Rubah</option><option value="panda">Panda</option><option value="bear">Beruang</option><option value="pig">Babi</option><option value="wolf">Serigala</option><option value="deer">Rusa</option><option value="frog">Katak</option><option value="raccoon">Rakun</option><option value="dragon">Naga</option><option value="cow">Sapi</option><option value="sheep">Domba</option><option value="mouse">Tikus</option></select></label><label>Warna karakter<input id="colorInput" type="color" value="#d99068"></label><label class="check"><input id="onlineInput" type="checkbox"> Masuk ke server online (butuh server aktif)</label><button id="playBtn" class="primary">MULAI PETUALANGAN <span>→</span></button><p class="tiny">Progres lokal otomatis tersimpan. Online: isi alamat server di menu Sosial.</p></div></div>
-</main><script type="module" src="src/main.js"></script></body></html>
+</main><script>
+window.addEventListener('error', function(e) {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;z-index:999999;inset:10px;background:#250d0d;color:#fff;padding:16px;overflow:auto;white-space:pre-wrap;font-size:13px';
+  box.textContent = 'ANIMAL TOWN ERROR\\n' + (e.message || 'Unknown error') + '\\n' + (e.filename || '') + ':' + (e.lineno || '');
+  document.body.appendChild(box);
+});
+window.addEventListener('unhandledrejection', function(e) {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;z-index:999999;inset:10px;background:#250d0d;color:#fff;padding:16px;overflow:auto;white-space:pre-wrap;font-size:13px';
+  box.textContent = 'PROMISE ERROR\\n' + String(e.reason);
+  document.body.appendChild(box);
+});
+</script>
+<script type="module" src="src/main.js"></script></body></html>
