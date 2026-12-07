@@ -6,6 +6,11 @@
     "start": "node server/server.js"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
     "wrangler": "^4.171.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
   }
 }

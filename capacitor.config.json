@@ -1,0 +1,8 @@
+{
+  "appId": "com.panjisamudra.animaltown",
+  "appName": "Animal Town",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

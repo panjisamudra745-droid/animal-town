@@ -6,7 +6,7 @@ export class Network {
   constructor(game) {
     this.game = game;
     this.ws = null;
-    this.url = localStorage.getItem('animal-town-server') || 'ws://localhost:8080';
+    this.url = localStorage.getItem('animal-town-server') || 'wss://animal-town.panjisamudra745.workers.dev/ws';
     this.connected = false;
     this.connecting = false;
     this.intentional = false;
