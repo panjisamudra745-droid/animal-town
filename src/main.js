@@ -32,6 +32,10 @@ if (speciesSelect) {
   ).join('');
 }
 
+const nameInput = document.getElementById('nameInput');
+const speciesInput = document.getElementById('speciesInput');
+const colorInput = document.getElementById('colorInput');
+
 const hasSave = listSlots().length > 0;
 if (hasSave) {
   nameInput.value = game.player.name;
