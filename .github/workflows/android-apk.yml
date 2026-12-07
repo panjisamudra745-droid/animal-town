@@ -44,6 +44,12 @@ jobs:
       - name: Sinkronisasi Capacitor
         run: npx cap sync android
 
+      - name: Verifikasi file JavaScript Android
+        run: |
+          echo '===== CEK MAIN JS DI ASET ANDROID'
+          test -s android/app/src/main/assets/public/src/main.js || { echo 'ERROR: main.js tidak masuk aset Android'; exit 1; }
+          ls -lh android/app/src/main/assets/public/src/main.js
+
       - name: Build APK
         run: |
           cd android
